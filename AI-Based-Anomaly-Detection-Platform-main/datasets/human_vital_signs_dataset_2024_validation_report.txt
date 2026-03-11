@@ -1,0 +1,36 @@
+================================================================================
+DATASET VALIDATION REPORT
+================================================================================
+
+Generated: 2026-03-07 20:15:42
+Dataset: datasets/human_vital_signs_dataset_2024.csv
+
+DATASET OVERVIEW
+--------------------------------------------------------------------------------
+Total Records: 200,020
+Total Features: 17
+Memory Usage: 56.95 MB
+
+COLUMNS
+--------------------------------------------------------------------------------
+1. Patient ID
+2. Heart Rate
+3. Respiratory Rate
+4. Timestamp
+5. Body Temperature
+6. Oxygen Saturation
+7. Systolic Blood Pressure
+8. Diastolic Blood Pressure
+9. Age
+10. Gender
+11. Weight (kg)
+12. Height (m)
+13. Derived_HRV
+14. Derived_Pulse_Pressure
+15. Derived_BMI
+16. Derived_MAP
+17. Risk Category
+
+================================================================================
+VALIDATION RESULTS: ✅ ALL CHECKS PASSED
+================================================================================

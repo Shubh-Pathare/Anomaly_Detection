@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Healthcare Anomaly Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #7c7aff;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 1.1rem;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: rgba(28, 28, 40, 0.9);
+            border: 1px solid rgba(124, 122, 255, 0.3);
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(124, 122, 255, 0.3);
+        }
+
+        .kpi-card h3 {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .kpi-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #7c7aff;
+        }
+
+        .kpi-card .status {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #4caf50;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .controls select, .controls button {
+            background: rgba(28, 28, 40, 0.9);
+            color: #e0e0e0;
+            border: 1px solid rgba(124, 122, 255, 0.5);
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .controls button {
+            background: #7c7aff;
+            color: #fff;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .controls button:hover {
+            background: #6360d9;
+        }
+
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: rgba(28, 28, 40, 0.9);
+            border: 1px solid rgba(124, 122, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .chart-card h3 {
+            color: #7c7aff;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .table-container {
+            background: rgba(28, 28, 40, 0.9);
+            border: 1px solid rgba(124, 122, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .table-container h3 {
+            color: #7c7aff;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: #e0e0e0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(124, 122, 255, 0.2);
+        }
+
+        th {
+            background: rgba(124, 122, 255, 0.2);
+            color: #7c7aff;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        tr:hover {
+            background: rgba(124, 122, 255, 0.1);
+        }
+
+        .severity-badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .severity-HIGH {
+            background: #f44336;
+            color: white;
+        }
+
+        .severity-MEDIUM {
+            background: #ff9800;
+            color: white;
+        }
+
+        .severity-LOW {
+            background: #4caf50;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #7c7aff;
+            font-size: 1.2rem;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>AI Healthcare Anomaly Monitoring</h1>
+        <p>Real-time patient risk detection & analytics</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <h3>Active Patients</h3>
+            <div class="value" id="activePatients">-</div>
+            <div class="status">● Active</div>
+        </div>
+        <div class="kpi-card">
+            <h3>High Risk Alerts</h3>
+            <div class="value" id="highRiskAlerts">-</div>
+            <div class="status" id="highRiskPercent">-</div>
+        </div>
+        <div class="kpi-card">
+            <h3>Avg Anomaly Score</h3>
+            <div class="value" id="avgScore">-</div>
+            <div class="status" id="scoreStatus">✓ Normal range</div>
+        </div>
+        <div class="kpi-card">
+            <h3>Last Alert</h3>
+            <div class="value" id="lastAlert" style="font-size: 1.5rem;">-</div>
+            <div class="status">Recently</div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div>
+            <label for="filterSeverity">Filter by Severity:</label>
+            <select id="filterSeverity" onchange="loadAnomalies()">
+                <option value="">All Severities</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+            
+            <label for="filterPatient" style="margin-left: 20px;">Patient ID:</label>
+            <select id="filterPatient" onchange="loadAnomalies()">
+                <option value="">All Patients</option>
+            </select>
+        </div>
+        
+        <div class="auto-refresh">
+            <input type="checkbox" id="autoRefresh" checked>
+            <label for="autoRefresh">Auto-refresh (10s)</label>
+            <button onclick="refreshData()">Refresh Data</button>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-container">
+        <div class="chart-card">
+            <h3>Severity Distribution</h3>
+            <canvas id="severityChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Anomaly Score Trend</h3>
+            <canvas id="scoreTrendChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Heart Rate Monitoring</h3>
+            <canvas id="heartRateChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>SpO₂ Levels</h3>
+            <canvas id="spo2Chart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Temperature Variance</h3>
+            <canvas id="temperatureChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Blood Pressure Range</h3>
+            <canvas id="bloodPressureChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Anomaly Table -->
+    <div class="table-container">
+        <h3>Recent Anomaly Logs</h3>
+        <div id="tableLoading" class="loading">Loading anomaly data...</div>
+        <table id="anomalyTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Patient ID</th>
+                    <th>Score</th>
+                    <th>Severity</th>
+                    <th>Heart Rate</th>
+                    <th>SpO₂</th>
+                    <th>Temperature</th>
+                    <th>Blood Pressure</th>
+                </tr>
+            </thead>
+            <tbody id="anomalyTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Chart instances
+        let charts = {};
+        
+        // Initialize charts
+        function initCharts() {
+            const chartConfig = {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        labels: { color: '#e0e0e0' }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: { color: '#e0e0e0' },
+                        grid: { color: 'rgba(124, 122, 255, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#e0e0e0' },
+                        grid: { color: 'rgba(124, 122, 255, 0.1)' }
+                    }
+                }
+            };
+
+            // Severity Distribution (Pie)
+            charts.severity = new Chart(document.getElementById('severityChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#4caf50', '#ff9800', '#f44336']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: '#e0e0e0' } }
+                    }
+                }
+            });
+
+            // Score Trend
+            charts.scoreTrend = new Chart(document.getElementById('scoreTrendChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Anomaly Score',
+                        data: [],
+                        borderColor: '#7c7aff',
+                        backgroundColor: 'rgba(124, 122, 255, 0.2)',
+                        tension: 0.4
+                    }]
+                },
+                options: chartConfig
+            });
+
+            // Heart Rate
+            charts.heartRate = new Chart(document.getElementById('heartRateChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Heart Rate (bpm)',
+                        data: [],
+                        borderColor: '#f44336',
+                        backgroundColor: 'rgba(244, 67, 54, 0.2)',
+                        tension: 0.4
+                    }]
+                },
+                options: chartConfig
+            });
+
+            // SpO2
+            charts.spo2 = new Chart(document.getElementById('spo2Chart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'SpO₂ (%)',
+                        data: [],
+                        borderColor: '#00bcd4',
+                        backgroundColor: 'rgba(0, 188, 212, 0.2)',
+                        tension: 0.4
+                    }]
+                },
+                options: chartConfig
+            });
+
+            // Temperature
+            charts.temperature = new Chart(document.getElementById('temperatureChart'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Temperature (°C)',
+                        data: [],
+                        backgroundColor: '#ff9800'
+                    }]
+                },
+                options: chartConfig
+            });
+
+            // Blood Pressure
+            charts.bloodPressure = new Chart(document.getElementById('bloodPressureChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Systolic',
+                            data: [],
+                            borderColor: '#9c27b0',
+                            backgroundColor: 'rgba(156, 39, 176, 0.2)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Diastolic',
+                            data: [],
+                            borderColor: '#e91e63',
+                            backgroundColor: 'rgba(233, 30, 99, 0.2)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: chartConfig
+            });
+        }
+
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('activePatients').textContent = data.active_patients || 0;
+                    document.getElementById('highRiskAlerts').textContent = data.high_risk_count || 0;
+                    
+                    const total = data.total_anomalies || 1;
+                    const highPercent = ((data.high_risk_count / total) * 100).toFixed(0);
+                    document.getElementById('highRiskPercent').textContent = `${highPercent}% of total`;
+                    
+                    const avgScore = data.avg_score ? data.avg_score.toFixed(1) : '0.0';
+                    document.getElementById('avgScore').textContent = avgScore;
+                    
+                    if (data.last_alert) {
+                        const lastTime = new Date(data.last_alert);
+                        document.getElementById('lastAlert').textContent = lastTime.toLocaleTimeString();
+                    }
+                    
+                    // Update severity chart
+                    charts.severity.data.datasets[0].data = [
+                        data.low_risk_count || 0,
+                        data.medium_risk_count || 0,
+                        data.high_risk_count || 0
+                    ];
+                    charts.severity.update();
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Load trends
+        async function loadTrends() {
+            try {
+                const response = await fetch('/api/trends?hours=1');
+                const result = await response.json();
+                
+                if (result.success && result.data.length > 0) {
+                    const data = result.data.reverse();
+                    const labels = data.map(d => new Date(d.time_bucket).toLocaleTimeString());
+                    
+                    // Update score trend
+                    charts.scoreTrend.data.labels = labels;
+                    charts.scoreTrend.data.datasets[0].data = data.map(d => d.avg_score);
+                    charts.scoreTrend.update();
+                    
+                    // Update heart rate
+                    charts.heartRate.data.labels = labels;
+                    charts.heartRate.data.datasets[0].data = data.map(d => d.avg_heart_rate);
+                    charts.heartRate.update();
+                    
+                    // Update SpO2
+                    charts.spo2.data.labels = labels;
+                    charts.spo2.data.datasets[0].data = data.map(d => d.avg_spo2);
+                    charts.spo2.update();
+                    
+                    // Update temperature
+                    charts.temperature.data.labels = labels;
+                    charts.temperature.data.datasets[0].data = data.map(d => d.avg_temperature);
+                    charts.temperature.update();
+                    
+                    // Update blood pressure
+                    charts.bloodPressure.data.labels = labels;
+                    charts.bloodPressure.data.datasets[0].data = data.map(d => d.avg_systolic);
+                    charts.bloodPressure.data.datasets[1].data = data.map(d => d.avg_diastolic);
+                    charts.bloodPressure.update();
+                }
+            } catch (error) {
+                console.error('Error loading trends:', error);
+            }
+        }
+
+        // Load anomalies
+        async function loadAnomalies() {
+            const severity = document.getElementById('filterSeverity').value;
+            const patientId = document.getElementById('filterPatient').value;
+            
+            let url = '/api/anomalies?limit=1000';
+            if (severity) url += `&severity=${severity}`;
+            if (patientId) url += `&patient_id=${patientId}`;
+            
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('anomalyTableBody');
+                    tbody.innerHTML = '';
+                    
+                    result.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        const timestamp = new Date(row.timestamp).toLocaleString();
+                        const bp = `${Math.round(row.systolic_bp)}/${Math.round(row.diastolic_bp)}`;
+                        
+                        tr.innerHTML = `
+                            <td>${timestamp}</td>
+                            <td>${row.patient_id}</td>
+                            <td><strong>${row.anomaly_score.toFixed(1)}</strong></td>
+                            <td><span class="severity-badge severity-${row.severity}">${row.severity}</span></td>
+                            <td>${Math.round(row.heart_rate)} bpm</td>
+                            <td>${row.spo2.toFixed(1)}%</td>
+                            <td>${row.temperature.toFixed(1)}°C</td>
+                            <td>${bp}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                    
+                    document.getElementById('tableLoading').style.display = 'none';
+                    document.getElementById('anomalyTable').style.display = 'table';
+                }
+            } catch (error) {
+                console.error('Error loading anomalies:', error);
+            }
+        }
+
+        // Load patients for filter
+        async function loadPatients() {
+            try {
+                const response = await fetch('/api/patients');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const select = document.getElementById('filterPatient');
+                    result.data.forEach(patient => {
+                        const option = document.createElement('option');
+                        option.value = patient.patient_id;
+                        option.textContent = `Patient ${patient.patient_id}`;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading patients:', error);
+            }
+        }
+
+        // Refresh all data
+        function refreshData() {
+            loadStats();
+            loadTrends();
+            loadAnomalies();
+        }
+
+        // Auto-refresh
+        setInterval(() => {
+            if (document.getElementById('autoRefresh').checked) {
+                refreshData();
+            }
+        }, 10000);
+
+        // Initialize
+        window.onload = () => {
+            initCharts();
+            loadPatients();
+            refreshData();
+        };
+    </script>
+</body>
+</html>
